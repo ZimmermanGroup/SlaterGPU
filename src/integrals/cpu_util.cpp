@@ -82,7 +82,12 @@ void solve_axeb_ls_rowmajor(int m, int n, int nrhs, const double* A, double* B, 
 
   // Augmented problem:
   //   [ A        ] X     ~= [ B ]
-  //   [ sqrt(lambda) I ]    [ 0 ]
+  //   [ lambda I ]          [ 0 ]
+  // NOTE: this minimizes |A X - B|^2 + lambda^2 |X|^2, i.e. the ridge
+  // (Tikhonov) penalty is lambda^2, not lambda. Whether the augmentation
+  // should use lambda or sqrt(lambda) has not been sorted out yet. Whoever
+  // works on this next should settle the convention before relying on the
+  // value of lambda.
   const int m_aug = m + n;
 
   double* A_aug = new double[m_aug*n]();
@@ -90,7 +95,7 @@ void solve_axeb_ls_rowmajor(int m, int n, int nrhs, const double* A, double* B, 
   for (int k=0;k<n;k++)
     A_aug[i*n+k] = A[i*n+k];
 
-  // Append sqrt(lambda) * I.
+  // Append lambda * I (see NOTE above).
   //const double alpha = sqrt(lambda);
   const double alpha = lambda;
   for (int k=0;k<n;k++)
@@ -119,6 +124,8 @@ void solve_axeb_ls_rowmajor(int m, int n, int nrhs, const double* A, double* B, 
   if (info != 0)
   {
     printf("DGELS workspace query failed: info=%d \n",info);
+    delete [] A_aug;
+    delete [] Bt;
     return;
   }
 
@@ -130,6 +137,9 @@ void solve_axeb_ls_rowmajor(int m, int n, int nrhs, const double* A, double* B, 
   if (info != 0)
   {
     printf("WARNING: regularized DGELS returned info=%d \n",info);
+    delete [] A_aug;
+    delete [] Bt;
+    delete [] work;
     return;
   }
 

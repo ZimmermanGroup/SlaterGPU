@@ -110,7 +110,7 @@ void write_molden_mo_g(ofstream& outfile, vector<vector<double> > &basis, double
   {
     bool nonzero = 0;
     for (int j=0;j<N/2;j++)
-    if (eig[j]>ethresh)
+    if (fabs(eig[j])>ethresh)
     { nonzero = 1; break; }
     if (!nonzero)
     {
@@ -123,7 +123,7 @@ void write_molden_mo_g(ofstream& outfile, vector<vector<double> > &basis, double
 
   outfile << "[MO]" << endl;
   for (int i=0;i<N;i++)
-  if (eig[i]>ethresh)
+  if (fabs(eig[i])>ethresh)
   {
     int occ = 0; if (i<No) occ = 1;
 

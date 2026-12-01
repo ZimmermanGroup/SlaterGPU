@@ -140,11 +140,8 @@ vector<double> read_floats(string filename)
   {
     success = (bool)getline(infile, line);
 
-    double val = 0.;
     if (success)
-      val = atof(line.c_str());
-
-    vals.push_back(val);
+      vals.push_back(atof(line.c_str()));
 
   } while (success);
 

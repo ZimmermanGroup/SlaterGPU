@@ -2251,7 +2251,7 @@ void compute_g_grad_ri(int natm, int N, int Naux, int nbas, int nbas_ri,
                        double* grad, double* GF, double* Pao, double* gQmunu,
                        double* gRS, int* atm, int* bas, double* env)
 {
-  int prl = 2;
+  int prl = 0;
 
   double* grad_term = new double[3*natm](); // zeroed in each contraction
   for (int i=0;i<3*natm;i++)
@@ -2834,7 +2834,7 @@ void get_3center_overlap_sph(double* I, int Nao, int Ng, int natm, int nbas_ao, 
   if (g_offset[nbas_g]!=Ng)
     throw invalid_argument("Ng is inconsistent with the g basis");
 
-  fill(I,I+Nao*Nao*Ng,0.);
+  fill(I,I+(size_t)Nao*Nao*Ng,0.);
 
   // Optional libcint optimizer.
   //CINTOpt* opt = nullptr;
@@ -2895,8 +2895,8 @@ void get_3center_overlap_sph(double* I, int Nao, int Ng, int natm, int nbas_ao, 
               const size_t ibuf = i + di*(j+dj*k);
               const double value = buf[ibuf];
 
-              const size_t out_mun = (mu*Nao+nu)*Ng + n;
-              const size_t out_num = (nu*Nao+mu)*Ng + n;
+              const size_t out_mun = ((size_t)mu*Nao+nu)*Ng + n;
+              const size_t out_num = ((size_t)nu*Nao+mu)*Ng + n;
 
               I[out_mun] = value;
               I[out_num] = value;
@@ -2913,7 +2913,7 @@ void get_3center_overlap_sph(double* I, int Nao, int Ng, int natm, int nbas_ao, 
 
 static inline size_t weight_index(int mu, int nu, int n, int Nao, int Naux)
 {
-  return (mu*Nao + nu) * Naux + n;
+  return ((size_t)mu*Nao + nu) * Naux + n;
 }
 
 static inline size_t gradient_index(int atom, int xyz)
