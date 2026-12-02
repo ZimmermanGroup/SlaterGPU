@@ -1938,9 +1938,214 @@ void eval_pd_gh(int gs, double* grid, double* val, int n1, int l1, int m1, doubl
       val[3*i+2] = -g1*rp*2.*z*(nlm*(-0.5*x4 + 3.*x2*y2 - 0.5*y4) + zeta1*(x4*x2 + x4*(-5.*y2 + z2) + y4*(y2 + z2) + x2*(-5.*y4 - 6.*y2*z2)));
     }
   }
-  else if (l1>4)
+  else if (l1==5 || l1==6)
   {
-    printf("\n ERROR: cannot eval_pd_gh for l1>4 \n");
+   //f = r^nlm * P(x,y,z) * exp(-zeta1*r2), with P the real solid harmonic of eval_gh_spd
+   // (same sign and ordering as libcint)
+   //df/dx = exp(-zeta1*r2) * r^nlm * ((nlm/r2 - 2*zeta1)*x*P + dP/dx), likewise y,z
+    #pragma acc parallel loop present(grid[0:6*gs],val[0:gs3])
+    for (int i=0;i<gs;i++)
+    {
+      double x = grid[6*i+0];
+      double y = grid[6*i+1];
+      double z = grid[6*i+2];
+      double r = grid[6*i+3];
+      double r2 = r*r;
+      double x2 = x*x;
+      double y2 = y*y;
+      double z2 = z*z;
+      double x4 = x2*x2;
+      double y4 = y2*y2;
+      double z4 = z2*z2;
+
+      double p,px,py,pz;
+      if (l1==5)
+      {
+        if (m1==-5) //y(5x4-10x2y2+y4)
+        {
+          p  = y*(5.*x4 - 10.*x2*y2 + y4);
+          px = 20.*x*y*(x2 - y2);
+          py = 5.*(x4 - 6.*x2*y2 + y4);
+          pz = 0.;
+        }
+        else if (m1==-4) //xyz(x2-y2)
+        {
+          p  = x*y*z*(x2 - y2);
+          px = y*z*(3.*x2 - y2);
+          py = x*z*(x2 - 3.*y2);
+          pz = x*y*(x2 - y2);
+        }
+        else if (m1==-3) //y(3x2-y2)(9z2-r2)
+        {
+          p  = y*(-3.*x4 - 2.*x2*y2 + 24.*x2*z2 + y4 - 8.*y2*z2);
+          px = 4.*x*y*(-3.*x2 - y2 + 12.*z2);
+          py = -3.*x4 - 6.*x2*y2 + 24.*x2*z2 + 5.*y4 - 24.*y2*z2;
+          pz = 16.*y*z*(3.*x2 - y2);
+        }
+        else if (m1==-2) //xyz(3z2-r2)
+        {
+          p  = x*y*z*(-x2 - y2 + 2.*z2);
+          px = y*z*(-3.*x2 - y2 + 2.*z2);
+          py = x*z*(-x2 - 3.*y2 + 2.*z2);
+          pz = x*y*(-x2 - y2 + 6.*z2);
+        }
+        else if (m1==-1) //y(21z4-14z2r2+r4)
+        {
+          p  = y*(x4 + 2.*x2*y2 - 12.*x2*z2 + y4 - 12.*y2*z2 + 8.*z4);
+          px = 4.*x*y*(x2 + y2 - 6.*z2);
+          py = x4 + 6.*x2*y2 - 12.*x2*z2 + 5.*y4 - 36.*y2*z2 + 8.*z4;
+          pz = 8.*y*z*(-3.*x2 - 3.*y2 + 4.*z2);
+        }
+        else if (m1==0) //z(63z4-70z2r2+15r4)
+        {
+          p  = z*(15.*x4 + 30.*x2*y2 - 40.*x2*z2 + 15.*y4 - 40.*y2*z2 + 8.*z4);
+          px = 20.*x*z*(3.*x2 + 3.*y2 - 4.*z2);
+          py = 20.*y*z*(3.*x2 + 3.*y2 - 4.*z2);
+          pz = 5.*(3.*x4 + 6.*x2*y2 - 24.*x2*z2 + 3.*y4 - 24.*y2*z2 + 8.*z4);
+        }
+        else if (m1==1) //x(21z4-14z2r2+r4)
+        {
+          p  = x*(x4 + 2.*x2*y2 - 12.*x2*z2 + y4 - 12.*y2*z2 + 8.*z4);
+          px = 5.*x4 + 6.*x2*y2 - 36.*x2*z2 + y4 - 12.*y2*z2 + 8.*z4;
+          py = 4.*x*y*(x2 + y2 - 6.*z2);
+          pz = 8.*x*z*(-3.*x2 - 3.*y2 + 4.*z2);
+        }
+        else if (m1==2) //z(x2-y2)(3z2-r2)
+        {
+          p  = z*(-x4 + 2.*x2*z2 + y4 - 2.*y2*z2);
+          px = 4.*x*z*(-x2 + z2);
+          py = 4.*y*z*(y2 - z2);
+          pz = -x4 + 6.*x2*z2 + y4 - 6.*y2*z2;
+        }
+        else if (m1==3) //x(x2-3y2)(9z2-r2)
+        {
+          p  = x*(-x4 + 2.*x2*y2 + 8.*x2*z2 + 3.*y4 - 24.*y2*z2);
+          px = -5.*x4 + 6.*x2*y2 + 24.*x2*z2 + 3.*y4 - 24.*y2*z2;
+          py = 4.*x*y*(x2 + 3.*y2 - 12.*z2);
+          pz = 16.*x*z*(x2 - 3.*y2);
+        }
+        else if (m1==4) //z(x4-6x2y2+y4)
+        {
+          p  = z*(x4 - 6.*x2*y2 + y4);
+          px = 4.*x*z*(x2 - 3.*y2);
+          py = 4.*y*z*(-3.*x2 + y2);
+          pz = x4 - 6.*x2*y2 + y4;
+        }
+        else //x(x4-10x2y2+5y4)
+        {
+          p  = x*(x4 - 10.*x2*y2 + 5.*y4);
+          px = 5.*(x4 - 6.*x2*y2 + y4);
+          py = 20.*x*y*(-x2 + y2);
+          pz = 0.;
+        }
+      }
+      else
+      {
+        if (m1==-6) //xy(3x4-10x2y2+3y4)
+        {
+          p  = x*y*(3.*x4 - 10.*x2*y2 + 3.*y4);
+          px = 3.*y*(5.*x4 - 10.*x2*y2 + y4);
+          py = 3.*x*(x4 - 10.*x2*y2 + 5.*y4);
+          pz = 0.;
+        }
+        else if (m1==-5) //yz(5x4-10x2y2+y4)
+        {
+          p  = y*z*(5.*x4 - 10.*x2*y2 + y4);
+          px = 20.*x*y*z*(x2 - y2);
+          py = 5.*z*(x4 - 6.*x2*y2 + y4);
+          pz = y*(5.*x4 - 10.*x2*y2 + y4);
+        }
+        else if (m1==-4) //xy(x2-y2)(11z2-r2)
+        {
+          p  = x*y*(-x4 + 10.*x2*z2 + y4 - 10.*y2*z2);
+          px = y*(-5.*x4 + 30.*x2*z2 + y4 - 10.*y2*z2);
+          py = x*(-x4 + 10.*x2*z2 + 5.*y4 - 30.*y2*z2);
+          pz = 20.*x*y*z*(x2 - y2);
+        }
+        else if (m1==-3) //yz(3x2-y2)(11z2-3r2)
+        {
+          p  = y*z*(-9.*x4 - 6.*x2*y2 + 24.*x2*z2 + 3.*y4 - 8.*y2*z2);
+          px = 12.*x*y*z*(-3.*x2 - y2 + 4.*z2);
+          py = 3.*z*(-3.*x4 - 6.*x2*y2 + 8.*x2*z2 + 5.*y4 - 8.*y2*z2);
+          pz = 3.*y*(-3.*x4 - 2.*x2*y2 + 24.*x2*z2 + y4 - 8.*y2*z2);
+        }
+        else if (m1==-2) //xy(33z4-18z2r2+r4)
+        {
+          p  = x*y*(x4 + 2.*x2*y2 - 16.*x2*z2 + y4 - 16.*y2*z2 + 16.*z4);
+          px = y*(5.*x4 + 6.*x2*y2 - 48.*x2*z2 + y4 - 16.*y2*z2 + 16.*z4);
+          py = x*(x4 + 6.*x2*y2 - 16.*x2*z2 + 5.*y4 - 48.*y2*z2 + 16.*z4);
+          pz = 32.*x*y*z*(-x2 - y2 + 2.*z2);
+        }
+        else if (m1==-1) //yz(33z4-30z2r2+5r4)
+        {
+          p  = y*z*(5.*x4 + 10.*x2*y2 - 20.*x2*z2 + 5.*y4 - 20.*y2*z2 + 8.*z4);
+          px = 20.*x*y*z*(x2 + y2 - 2.*z2);
+          py = z*(5.*x4 + 30.*x2*y2 - 20.*x2*z2 + 25.*y4 - 60.*y2*z2 + 8.*z4);
+          pz = 5.*y*(x4 + 2.*x2*y2 - 12.*x2*z2 + y4 - 12.*y2*z2 + 8.*z4);
+        }
+        else if (m1==0) //231z6-315z4r2+105z2r4-5r6
+        {
+          p  = -5.*x4*x2 - 15.*x4*y2 + 90.*x4*z2 - 15.*x2*y4 + 180.*x2*y2*z2 - 120.*x2*z4 - 5.*y4*y2 + 90.*y4*z2 - 120.*y2*z4 + 16.*z4*z2;
+          px = 30.*x*(-x4 - 2.*x2*y2 + 12.*x2*z2 - y4 + 12.*y2*z2 - 8.*z4);
+          py = 30.*y*(-x4 - 2.*x2*y2 + 12.*x2*z2 - y4 + 12.*y2*z2 - 8.*z4);
+          pz = 12.*z*(15.*x4 + 30.*x2*y2 - 40.*x2*z2 + 15.*y4 - 40.*y2*z2 + 8.*z4);
+        }
+        else if (m1==1) //xz(33z4-30z2r2+5r4)
+        {
+          p  = x*z*(5.*x4 + 10.*x2*y2 - 20.*x2*z2 + 5.*y4 - 20.*y2*z2 + 8.*z4);
+          px = z*(25.*x4 + 30.*x2*y2 - 60.*x2*z2 + 5.*y4 - 20.*y2*z2 + 8.*z4);
+          py = 20.*x*y*z*(x2 + y2 - 2.*z2);
+          pz = 5.*x*(x4 + 2.*x2*y2 - 12.*x2*z2 + y4 - 12.*y2*z2 + 8.*z4);
+        }
+        else if (m1==2) //(x2-y2)(33z4-18z2r2+r4)
+        {
+          p  = x4*x2 + x4*y2 - 16.*x4*z2 - x2*y4 + 16.*x2*z4 - y4*y2 + 16.*y4*z2 - 16.*y2*z4;
+          px = 2.*x*(3.*x4 + 2.*x2*y2 - 32.*x2*z2 - y4 + 16.*z4);
+          py = 2.*y*(x4 - 2.*x2*y2 - 3.*y4 + 32.*y2*z2 - 16.*z4);
+          pz = 32.*z*(-x4 + 2.*x2*z2 + y4 - 2.*y2*z2);
+        }
+        else if (m1==3) //xz(x2-3y2)(11z2-3r2)
+        {
+          p  = x*z*(-3.*x4 + 6.*x2*y2 + 8.*x2*z2 + 9.*y4 - 24.*y2*z2);
+          px = 3.*z*(-5.*x4 + 6.*x2*y2 + 8.*x2*z2 + 3.*y4 - 8.*y2*z2);
+          py = 12.*x*y*z*(x2 + 3.*y2 - 4.*z2);
+          pz = 3.*x*(-x4 + 2.*x2*y2 + 8.*x2*z2 + 3.*y4 - 24.*y2*z2);
+        }
+        else if (m1==4) //(x4-6x2y2+y4)(11z2-r2)
+        {
+          p  = -x4*x2 + 5.*x4*y2 + 10.*x4*z2 + 5.*x2*y4 - 60.*x2*y2*z2 - y4*y2 + 10.*y4*z2;
+          px = 2.*x*(-3.*x4 + 10.*x2*y2 + 20.*x2*z2 + 5.*y4 - 60.*y2*z2);
+          py = 2.*y*(5.*x4 + 10.*x2*y2 - 60.*x2*z2 - 3.*y4 + 20.*y2*z2);
+          pz = 20.*z*(x4 - 6.*x2*y2 + y4);
+        }
+        else if (m1==5) //xz(x4-10x2y2+5y4)
+        {
+          p  = x*z*(x4 - 10.*x2*y2 + 5.*y4);
+          px = 5.*z*(x4 - 6.*x2*y2 + y4);
+          py = 20.*x*y*z*(-x2 + y2);
+          pz = x*(x4 - 10.*x2*y2 + 5.*y4);
+        }
+        else //x6-15x4y2+15x2y4-y6
+        {
+          p  = x4*x2 - 15.*x4*y2 + 15.*x2*y4 - y4*y2;
+          px = 6.*x*(x4 - 10.*x2*y2 + 5.*y4);
+          py = 6.*y*(-5.*x4 + 10.*x2*y2 - y4);
+          pz = 0.;
+        }
+      }
+
+      double g1 = exp(-zeta1*r2);
+      double rn = pow(r2,0.5*nlm);
+      double c1 = (nlm==0) ? -tz : nlm/r2 - tz; //finite at r=0 for nlm==0
+
+      val[3*i+0] = g1*rn*(c1*x*p + px);
+      val[3*i+1] = g1*rn*(c1*y*p + py);
+      val[3*i+2] = g1*rn*(c1*z*p + pz);
+    }
+  }
+  else if (l1>6)
+  {
+    printf("\n ERROR: cannot eval_pd_gh for l1>6 \n");
   }
 
   #pragma acc parallel loop present(val[0:gs3])
