@@ -1698,7 +1698,7 @@ void eval_pd_gh(int gs, double* grid, double* val, int n1, int l1, int m1, doubl
 
       val[3*i+0] = g1*rp*(-tz*x4 + 2.*z2 + x2*(2. + nlm - tz*z2) +  y2*(2. - nlm + tz*y2z2))*x*z;
       val[3*i+1] = g1*rp*(-tz*x4 - 2.*z2 + x2*(-2. + nlm - tz*z2) +  y2*(-2. - nlm + tz*y2z2))*y*z;
-      val[3*i+2] = g1*rp*(x-y)*(x+y)*(x2 + y2 + (1. + nlm - tz*x2y2)*z2 - tz*z4);
+      val[3*i+2] = g1*rp*(x-y)*(x+y)*(x2 + y2 + (1. + nlm - tz*x2y2)*z2 - tz*z4); //sign fixed
     }
     else if (m1==3) //(x2-3y2)x
     #pragma acc parallel loop present(grid[0:6*gs],val[0:gs3])
@@ -2524,7 +2524,7 @@ void eval_p_gh(int gs, float* grid, float* val, int n1, int l1, int m1, float no
 
       val[3*i+0] = g1*rp*(-tz*x4 + 2.f*z2 + x2*(2.f + nlm - tz*z2) +  y2*(2.f - nlm + tz*y2z2))*x*z;
       val[3*i+1] = g1*rp*(-tz*x4 - 2.f*z2 + x2*(-2.f + nlm - tz*z2) +  y2*(-2.f - nlm + tz*y2z2))*y*z;
-      val[3*i+2] = g1*rp*(x-y)*(x+y)*(x2 + y2 + (1.f + nlm - tz*x2y2)*z2 - tz*z4);
+      val[3*i+2] = g1*rp*(x-y)*(x+y)*(x2 + y2 + (1.f + nlm - tz*x2y2)*z2 - tz*z4); //sign fixed
     }
     else if (m1==3) //(x2-3y2)x
     #pragma acc parallel loop present(grid[0:6*gs],val[0:gs3])
@@ -3334,7 +3334,8 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
 
   else if (l1==6) //i functions
   {
-    if (m1==-6)      //i xy (-3x4 + 10x2y2 - 3y4)
+   //same sign and ordering as libcint
+    if (m1==-6)      //i xy (3x4 - 10x2y2 + 3y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3347,7 +3348,7 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
         val1[i] *= -x*y*(10.f*x2*y2 - 3.f*x2*x2 - 3.f*y2*y2); //changed sign (libcint/PySCF convention)
       }
     }
-    else if (m1==-5)      //i yz (-5x4 + 10x2y2-y4)
+    else if (m1==-5)      //i yz (5x4 - 10x2y2 + y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3368,17 +3369,17 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
       {
         float x = grid[6*i+0];
         float y = grid[6*i+1];
-        float z = grid[6*i+2];
+        float z = grid[6*i+2]; //was grid[6*i+3] (r)
         float r = grid[6*i+3];
         float x2 = x*x;
         float y2 = y*y;
         float z2 = z*z;
         float r2 = r*r;
 
-        val1[i] *= x*y * (11.f*z2-r2)*(x2-y2);
+        val1[i] *= x*y * (11.f*z2-r2)*(x2-y2); //changed sign
       }
     }
-    else if (m1==-3)      //i yz (3r2(3x2-y2) + 11z2(y2-3x2))
+    else if (m1==-3)      //i yz (3x2-y2)(11z2-3r2)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3410,7 +3411,7 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
         val1[i] *= x*y * (r2*r2 - 18.f*r2*z2 + 33.f*z2*z2);
       }
     }
-    else if (m1==-1)      //i yz (-5r4 + 30r2z2 - 33z4)
+    else if (m1==-1)      //i yz (33z4 - 30r2z2 + 5r4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3441,7 +3442,7 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
         val1[i] *= 105.f*r4*z2 - 5.f*r2*r4 - 315.f*r2*z4 + 231.f*z4*z2;
       }
     }
-    else if (m1==1)      //i xz (-5r4 + 30r2z2 - 33z4)
+    else if (m1==1)      //i xz (33z4 - 30r2z2 + 5r4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3475,7 +3476,7 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
         val1[i] *= (x2-y2) * (r2*r2 - 18.f*r2*z2 + 33.f*z2*z2);
       }
     }
-    else if (m1==3)      //i xz (3r2(x2-3y2) + 11z2(-x2+3y2))
+    else if (m1==3)      //i xz (x2-3y2)(11z2-3r2)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -3509,7 +3510,7 @@ void eval_gh(int gs, float* grid, float* val1, int l1, int m1, const float norm1
         val1[i] *= (r2-11.f*z2)*(6.f*x2*y2-x2*x2-y2*y2);
       }
     }
-    else if (m1==5)      //i xz (10x2y2-x4-5y4)
+    else if (m1==5)      //i xz (x4 - 10x2y2 + 5y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4005,7 +4006,8 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
 
   else if (l1==6) //i functions
   {
-    if (m1==-6)      //i xy (-3x4 + 10x2y2 - 3y4)
+   //same sign and ordering as libcint
+    if (m1==-6)      //i xy (3x4 - 10x2y2 + 3y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4018,7 +4020,7 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
         val1[i] *= -x*y*(10.*x2*y2 - 3.*x2*x2 - 3.*y2*y2); //changed sign (libcint/PySCF convention)
       }
     }
-    else if (m1==-5)      //i yz (-5x4 + 10x2y2-y4)
+    else if (m1==-5)      //i yz (5x4 - 10x2y2 + y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4039,17 +4041,17 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
       {
         double x = grid[6*i+0];
         double y = grid[6*i+1];
-        double z = grid[6*i+2];
+        double z = grid[6*i+2]; //was grid[6*i+3] (r)
         double r = grid[6*i+3];
         double x2 = x*x;
         double y2 = y*y;
         double z2 = z*z;
         double r2 = r*r;
 
-        val1[i] *= x*y * (11.*z2-r2)*(x2-y2);
+        val1[i] *= x*y * (11.*z2-r2)*(x2-y2); //changed sign
       }
     }
-    else if (m1==-3)      //i yz (3r2(3x2-y2) + 11z2(y2-3x2))
+    else if (m1==-3)      //i yz (3x2-y2)(11z2-3r2)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4081,7 +4083,7 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
         val1[i] *= x*y * (r2*r2 - 18.*r2*z2 + 33.*z2*z2);
       }
     }
-    else if (m1==-1)      //i yz (-5r4 + 30r2z2 - 33z4)
+    else if (m1==-1)      //i yz (33z4 - 30r2z2 + 5r4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4112,7 +4114,7 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
         val1[i] *= 105.*r4*z2 - 5.*r2*r4 - 315.*r2*z4 + 231.*z4*z2;
       }
     }
-    else if (m1==1)      //i xz (-5r4 + 30r2z2 - 33z4)
+    else if (m1==1)      //i xz (33z4 - 30r2z2 + 5r4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4146,7 +4148,7 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
         val1[i] *= (x2-y2) * (r2*r2 - 18.*r2*z2 + 33.*z2*z2);
       }
     }
-    else if (m1==3)      //i xz (3r2(x2-3y2) + 11z2(-x2+3y2))
+    else if (m1==3)      //i xz (x2-3y2)(11z2-3r2)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
@@ -4180,7 +4182,7 @@ void eval_gh_spd(bool include_r, int gs, double* grid, double* val1, int l1, int
         val1[i] *= (r2-11.*z2)*(6.*x2*y2-x2*x2-y2*y2);
       }
     }
-    else if (m1==5)      //i xz (10x2y2-x4-5y4)
+    else if (m1==5)      //i xz (x4 - 10x2y2 + 5y4)
     {
      #pragma acc parallel loop present(grid[0:6*gs],val1[0:gs])
       for (int i=0;i<gs;i++)
