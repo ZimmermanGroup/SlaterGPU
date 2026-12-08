@@ -1,8 +1,27 @@
 [workspace]
 channels = ["nvidia", "conda-forge"]
-platforms = ["linux-64", "linux-aarch64"]
+# Two linux-64 platforms select the GPU or the CPU-only build. `pixi install`
+# picks linux-64-cuda on a machine with an NVIDIA driver and linux-64-cpu
+# otherwise; `pixi install --platform <name>` chooses explicitly.
+platforms = [
+  { name = "linux-64-cuda", subdir = "linux-64", cuda = "11.8", glibc = "2.17" },
+  { name = "linux-64-cpu", subdir = "linux-64", glibc = "2.17" },
+  "linux-aarch64",
+]
 preview = ["pixi-build"]
-requires-pixi = ">=0.60.0,<0.71"
+requires-pixi = ">=0.86.0"
+
+# use_acc is read by [package.build.config] below. A workspace that consumes
+# slatergpu as a source dependency sets the same variant in its own manifest,
+# and that value is the one slatergpu is built with.
+[workspace.target.linux-64-cuda.build-variants]
+use_acc = ["ON"]
+
+[workspace.target.linux-64-cpu.build-variants]
+use_acc = ["OFF"]
+
+[workspace.target.linux-aarch64.build-variants]
+use_acc = ["ON"]
 
 [package]
 name = "slatergpu"
@@ -10,10 +29,15 @@ version = "0.1.15"
 
 [package.build.backend]
 name = "pixi-build-cmake"
-version = ">=0.3.6,<=0.3.11"
+version = ">=0.4.9,<=0.4.9"
 
 [package.build.config]
 compilers = []
+# pixi builds packages in a clean environment, so a USE_ACC exported in the
+# shell does not reach CMake. The use_acc build variant does: it is rendered
+# into the build environment here and CMakeLists.txt reads $ENV{USE_ACC}.
+# Defaults to ON when the workspace sets no use_acc variant.
+env = { USE_ACC = "${{ use_acc | default('ON') }}" }
 
 [tasks]
 slurm-job = "/export/SLURM/default/bin/srun -p zimA10 -N1 -n16 --gpus=1 --pty /bin/bash"
@@ -42,10 +66,6 @@ cmd = "salloc --qos shared_interactive -N1 -n1 -c32 --constraint=gpu --gpus=1 sg
 description = "Test SlaterGPU executable on LiH with a gaussian basis set"
 cwd = "examples/lih_qz_gaussian"
 cmd = "sgpu.exe"
-
-[system-requirements]
-linux = "3.10"
-libc = { family="glibc", version="2.17" }
 
 [dependencies]
 slatergpu = {path = "."}
