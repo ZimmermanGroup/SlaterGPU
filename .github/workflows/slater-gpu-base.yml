@@ -27,5 +27,7 @@ jobs:
         source ~/.pixi/envs/environment-modules/init/bash
         module load ~/work/modulefiles/nvhpc/25.1
         module list
-        pixi -v install
-        pixi -v run test-in-gh-action
+        # Name the GPU platform so the build does not depend on whether pixi
+        # detects an NVIDIA driver on the runner.
+        pixi -v install --platform linux-64-cuda
+        pixi -v run --platform linux-64-cuda test-in-gh-action
